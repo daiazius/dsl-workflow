@@ -1,0 +1,135 @@
+Workflow DSL
+============
+
+Uma DSL mínima para descrever workflows de terminal com etapas sequenciais, dependências explícitas e comandos shell, usando ANTLR4 + Python.
+
+Exemplo rápido
+--------------
+
+```
+workflow build_project {
+  step install {
+    run "npm install"
+  }
+
+  step lint {
+    run "npm run lint"
+    depends install
+  }
+
+  step test {
+    run "npm test"
+    depends lint
+  }
+
+  step build {
+    run "npm run build"
+    depends test
+  }
+}
+```
+
+Cada `step` tem pelo menos um comando `run "..."` e pode declarar dependências via `depends step_a, step_b`. Dependências são resolvidas recursivamente e detectamos ciclos.
+
+Estrutura do projeto
+--------------------
+
+- `grammar/Workflow.g4`: gramática ANTLR da DSL.
+- `scripts/generate_parser.sh`: gera o parser para Python em `workflow/generated/`.
+- `workflow/parser.py`: frontend que envolve o parser gerado e constrói o modelo.
+- `workflow/executor.py`: backend que roda os steps com ordenação topológica.
+- `workflow/cli.py`: CLI para executar arquivos `.workflow`.
+- `examples/basic.workflow`: exemplo de workflow.
+- `requirements.txt`: dependências de runtime (`antlr4-python3-runtime`).
+
+Instalação e geração do parser
+------------------------------
+
+1) Instale o runtime Python:
+```
+pip install -r requirements.txt
+```
+
+2) Instale a ferramenta ANTLR 4 (jar ou script `antlr4` no PATH) e gere o parser:
+```
+scripts/generate_parser.sh
+```
+O script usa `antlr4` se estiver no PATH ou a variável `ANTLR_JAR` apontando para o jar.
+
+Uso via CLI
+-----------
+
+Após gerar o parser:
+```
+python -m workflow.cli examples/basic.workflow --step build --dry-run
+python -m workflow.cli examples/basic.workflow --workflow build_project
+```
+- Sem `--workflow`, o arquivo precisa ter apenas um `workflow`.
+- `--step nome` executa só aquele step e suas dependências.
+- `--dry-run` apenas imprime o plano.
+
+Variáveis globais
+-----------------
+
+- Declare com `var nome = "valor"` no topo do arquivo (antes dos workflows).
+- Use em comandos com `$nome`:
+```
+var project = "meu-app"
+var build_dir = "dist"
+
+workflow build_project {
+  step build {
+    run "npm run build --project $project"
+  }
+
+  step deploy {
+    run "scp -r $build_dir server:/var/www/$project"
+    depends build
+  }
+}
+```
+- Variáveis são resolvidas antes da execução; referências inexistentes geram erro de validação.
+
+Condicionais (`only_if`)
+------------------------
+
+- Dentro de um `step`, você pode condicionar comandos:
+```
+step test {
+  run "npm test"
+  only_if ci {
+    run "echo Enviando cobertura..."
+    run "npm run coverage:upload"
+  }
+}
+```
+- A condição é um identificador; é avaliada contra variáveis globais ou variáveis de ambiente. Valores vazios/`0`/`false`/`no`/`off` são considerados falsos.
+- Se a condição não existir em nenhum lugar, um erro de validação é emitido.
+- Em `--dry-run`, comandos condicionais mostram se foram pulados ou executados.
+
+API Python
+----------
+
+```
+from workflow import parse_workflow_file, execute_workflow
+
+workflows = parse_workflow_file("examples/basic.workflow")
+wf = workflows[0]
+execute_workflow(wf, target_step="build")
+```
+
+Gramática (resumo)
+------------------
+
+- Arquivo contém zero ou mais `var nome = "valor"` seguidos de um ou mais `workflow <nome> { ... }`.
+- Cada workflow contém steps: `step <nome> { ... }`.
+- Cada step aceita: vários `run "<cmd>"`; opcional `depends a, b`; blocos condicionais `only_if cond { run "<cmd>" ... }`.
+- Condição é um identificador; é verdadeiro se uma variável global ou variável de ambiente corresponder a um valor não vazio/`0`/`false`/`no`/`off`.
+- Comentários `//` e `/* ... */` são ignorados.
+
+Notas de implementação
+----------------------
+
+- `workflow/parser.py` levanta `WorkflowParseError` para erros léxicos/sintáticos e `WorkflowValidationError` para problemas semânticos (passo duplicado, step sem `run`).
+- `workflow/executor.py` realiza ordenação topológica, valida dependências inexistentes e detecta ciclos antes de executar.
+- Execução usa `subprocess.run` com `shell=True`; `env` pode ser sobreposto.
