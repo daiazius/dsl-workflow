@@ -13,32 +13,32 @@ def _select_workflow(workflows, name: str | None):
         for workflow in workflows:
             if workflow.name == name:
                 return workflow
-        raise SystemExit(f"Workflow '{name}' not found. Available: {', '.join(w.name for w in workflows)}")
+        raise SystemExit(f"Workflow '{name}' não encontrado. Disponíveis: {', '.join(w.name for w in workflows)}")
 
     if len(workflows) == 1:
         return workflows[0]
 
     raise SystemExit(
-        "Multiple workflows found. Use --workflow to pick one. Available: "
+        "Vários workflows encontrados. Use --workflow para escolher um. Disponíveis: "
         + ", ".join(w.name for w in workflows)
     )
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Execute workflows defined with the Workflow DSL.")
-    parser.add_argument("file", help="Path to the workflow file")
+    parser = argparse.ArgumentParser(description="Executa workflows definidos com a Workflow DSL.")
+    parser.add_argument("file", help="Caminho do arquivo de workflow")
     parser.add_argument(
         "--workflow",
-        help="Name of the workflow to execute (required when the file has more than one)",
+        help="Nome do workflow a executar (obrigatório se o arquivo tiver mais de um)",
     )
     parser.add_argument(
         "--step",
-        help="Run only a specific step (dependencies still run first)",
+        help="Roda apenas um step específico (dependências ainda são executadas antes)",
     )
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Show the execution plan without running commands",
+        help="Mostra o plano de execução sem rodar comandos",
     )
     args = parser.parse_args(argv)
 
@@ -46,9 +46,9 @@ def main(argv: list[str] | None = None) -> int:
         workflows = parse_workflow_file(args.file)
         workflow = _select_workflow(workflows, args.workflow)
         executed = execute_workflow(workflow, target_step=args.step, dry_run=args.dry_run)
-        print("Executed steps:", ", ".join(executed))
+        print("Steps executados:", ", ".join(executed))
     except WorkflowError as exc:
-        print(f"Error: {exc}", file=sys.stderr)
+        print(f"Erro: {exc}", file=sys.stderr)
         return 1
 
     return 0

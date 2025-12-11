@@ -42,6 +42,16 @@ Estrutura do projeto
 - `examples/basic.workflow`: exemplo de workflow.
 - `requirements.txt`: dependências de runtime (`antlr4-python3-runtime`).
 
+Arquitetura Python
+-----------------------------------------
+
+- `workflow/parser.py`: usa o código gerado em `workflow/generated/` (ANTLR) para transformar o arquivo `.workflow` em objetos Python (`Workflow`, `Step`) e valida duplicidade/ausência de steps e variáveis.
+- `workflow/model.py`: define as estruturas de dados imutáveis `Workflow`, `Step` e `ConditionalRun`.
+- `workflow/errors.py`: tipos de exceção específicos para parse, validação e execução.
+- `workflow/executor.py`: recebe um `Workflow` do parser, resolve dependências, verifica condições `only_if`, faz substituição de variáveis e executa os comandos com `subprocess`.
+- `workflow/cli.py`: cola tudo; faz parse do arquivo, escolhe o workflow, chama o executor e imprime saídas/erros.
+- `workflow/__init__.py`: reexporta funções principais para uso via API (`parse_workflow_*`, `execute_workflow`).
+
 Instalação e geração do parser
 ------------------------------
 
@@ -50,7 +60,7 @@ Instalação e geração do parser
 pip install -r requirements.txt
 ```
 
-2) Instale a ferramenta ANTLR 4 (jar ou script `antlr4` no PATH) e gere o parser:
+1) Instale a ferramenta ANTLR 4 (jar ou script `antlr4` no PATH) e gere o parser:
 ```
 scripts/generate_parser.sh
 ```

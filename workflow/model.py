@@ -20,7 +20,7 @@ class Workflow:
         try:
             return self.steps[name]
         except KeyError as exc:
-            raise KeyError(f"Step '{name}' is not defined in workflow '{self.name}'") from exc
+            raise KeyError(f"Step '{name}' não está definido no workflow '{self.name}'") from exc
 
 
 @dataclass(frozen=True)

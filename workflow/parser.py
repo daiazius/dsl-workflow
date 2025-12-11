@@ -16,7 +16,7 @@ try:
     from workflow.generated.WorkflowVisitor import WorkflowVisitor
 except ImportError as exc:  # pragma: no cover - helpful message for missing generation step
     raise ImportError(
-        "ANTLR generated files are missing. Run scripts/generate_parser.sh first."
+        "Arquivos gerados pelo ANTLR não encontrados. Rode scripts/generate_parser.sh antes."
     ) from exc
 
 
@@ -26,11 +26,11 @@ class _ThrowingErrorListener(ErrorListener):
 
 
 def _decode_string(token_text: str) -> str:
-    """Convert an ANTLR STRING token (with quotes) into a Python string."""
+    """Converte um token STRING do ANTLR (com aspas) em uma string Python."""
     try:
         return ast.literal_eval(token_text)
     except Exception as exc:  # pragma: no cover - defensive
-        raise WorkflowParseError(f"Invalid string literal: {token_text}") from exc
+        raise WorkflowParseError(f"Literal de string inválido: {token_text}") from exc
 
 
 class _ModelBuilder(WorkflowVisitor):
@@ -42,7 +42,7 @@ class _ModelBuilder(WorkflowVisitor):
         for var_ctx in ctx.globalVarDecl():
             name, value = self.visit(var_ctx)
             if name in self.variables:
-                raise WorkflowValidationError(f"Variable '{name}' defined more than once")
+                raise WorkflowValidationError(f"Variável '{name}' definida mais de uma vez")
             self.variables[name] = value
 
         return [self.visit(workflow_ctx) for workflow_ctx in ctx.workflowDecl()]
@@ -59,7 +59,7 @@ class _ModelBuilder(WorkflowVisitor):
         for step_ctx in ctx.stepDecl():
             step = self.visit(step_ctx)
             if step.name in steps:
-                raise WorkflowValidationError(f"Step '{step.name}' defined more than once in workflow '{name}'")
+                raise WorkflowValidationError(f"Step '{step.name}' definido mais de uma vez no workflow '{name}'")
             steps[step.name] = step
 
         return Workflow(name=name, steps=steps, variables=dict(self.variables))
@@ -79,7 +79,9 @@ class _ModelBuilder(WorkflowVisitor):
                 conditional_runs.append(self.visit(stmt_ctx.conditionalStmt()))
 
         if not run_cmds and not conditional_runs:
-            raise WorkflowValidationError(f"Step '{name}' must contain at least one run command (direct or conditional)")
+            raise WorkflowValidationError(
+                f"Step '{name}' precisa ter pelo menos um comando run (direto ou condicional)"
+            )
 
         return Step(name=name, run=run_cmds, depends_on=dependencies, conditional_runs=conditional_runs)
 
@@ -112,14 +114,14 @@ def _parse_stream(stream) -> List[Workflow]:
 
 
 def parse_workflow_text(text: str, source_name: str = "<input>") -> List[Workflow]:
-    """Parse workflows from a string."""
+    """Faz parse de workflows a partir de uma string."""
     stream = InputStream(data=text)
     stream.name = source_name
     return _parse_stream(stream)
 
 
 def parse_workflow_file(path: str | Path) -> List[Workflow]:
-    """Parse workflows from a file path."""
+    """Faz parse de workflows a partir de um arquivo."""
     path = Path(path)
     stream = FileStream(str(path), encoding="utf-8")
     return _parse_stream(stream)

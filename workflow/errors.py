@@ -2,22 +2,22 @@ from __future__ import annotations
 
 
 class WorkflowError(Exception):
-    """Base exception for Workflow DSL errors."""
+    """Exceção base para erros da Workflow DSL."""
 
 
 class WorkflowParseError(WorkflowError):
-    """Raised when parsing a workflow file fails."""
+    """Erro ao fazer parse de um arquivo de workflow."""
 
     def __init__(self, message: str, line: int | None = None, column: int | None = None):
-        location = f" (line {line}, column {column})" if line is not None and column is not None else ""
+        location = f" (linha {line}, coluna {column})" if line is not None and column is not None else ""
         super().__init__(f"{message}{location}")
         self.line = line
         self.column = column
 
 
 class WorkflowValidationError(WorkflowError):
-    """Raised for semantic issues such as missing steps or cycles."""
+    """Problemas semânticos, como steps ausentes ou ciclos."""
 
 
 class WorkflowExecutionError(WorkflowError):
-    """Raised when executing a step fails."""
+    """Erro ao executar um step."""

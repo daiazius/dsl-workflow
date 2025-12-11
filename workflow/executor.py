@@ -17,7 +17,7 @@ def _substitute_vars(command: str, variables: dict[str, str], workflow_name: str
         name = match.group(1)
         if name not in variables:
             raise WorkflowValidationError(
-                f"Variable '{name}' referenced in step '{step_name}' of workflow '{workflow_name}' is not defined"
+                f"Variável '{name}' referenciada no step '{step_name}' do workflow '{workflow_name}' não está definida"
             )
         return variables[name]
 
@@ -33,7 +33,7 @@ def _evaluate_condition(condition: str, variables: dict[str, str]) -> bool:
         return _is_truthy(variables[condition])
     if condition in os.environ:
         return _is_truthy(os.environ[condition])
-    raise WorkflowValidationError(f"Condition '{condition}' is not defined as variable or environment variable")
+    raise WorkflowValidationError(f"Condição '{condition}' não está definida como variável ou variável de ambiente")
 
 
 def _topological_steps(workflow: Workflow, target_step: str | None = None) -> List[Step]:
@@ -45,9 +45,9 @@ def _topological_steps(workflow: Workflow, target_step: str | None = None) -> Li
         if name in visited:
             return
         if name in visiting:
-            raise WorkflowValidationError(f"Cycle detected involving step '{name}' in workflow '{workflow.name}'")
+            raise WorkflowValidationError(f"Ciclo detectado envolvendo o step '{name}' no workflow '{workflow.name}'")
         if name not in workflow.steps:
-            raise WorkflowValidationError(f"Step '{name}' referenced but not defined in workflow '{workflow.name}'")
+            raise WorkflowValidationError(f"Step '{name}' referenciado mas não definido no workflow '{workflow.name}'")
 
         visiting.add(name)
         step = workflow.steps[name]
@@ -75,9 +75,9 @@ def execute_workflow(
     dry_run: bool = False,
 ) -> List[str]:
     """
-    Execute a workflow or a single step (with its dependencies).
+    Executa um workflow inteiro ou um step específico (com suas dependências).
 
-    Returns the list of step names that ran, in execution order.
+    Retorna a lista de steps executados, em ordem de execução.
     """
     ordered_steps = _topological_steps(workflow, target_step=target_step)
     executed: list[str] = []
@@ -90,13 +90,13 @@ def execute_workflow(
         for command in step.run:
             command_with_vars = _substitute_vars(command, workflow.variables, workflow.name, step.name)
             if dry_run:
-                print(f"[dry-run] {step.name}: {command_with_vars}")
+                print(f"[simulacao] {step.name}: {command_with_vars}")
                 continue
 
             result = subprocess.run(command_with_vars, shell=True, cwd=cwd, env=merged_env)
             if result.returncode != 0:
                 raise WorkflowExecutionError(
-                    f"Step '{step.name}' failed with exit code {result.returncode}"
+                    f"Step '{step.name}' falhou com código de saída {result.returncode}"
                 )
 
         for conditional in step.conditional_runs:
@@ -106,16 +106,16 @@ def execute_workflow(
                         command, workflow.variables, workflow.name, step.name
                     )
                     if dry_run:
-                        print(f"[dry-run] {step.name} [only_if {conditional.condition}]: {command_with_vars}")
+                        print(f"[simulacao] {step.name} [only_if {conditional.condition}]: {command_with_vars}")
                         continue
                     result = subprocess.run(command_with_vars, shell=True, cwd=cwd, env=merged_env)
                     if result.returncode != 0:
                         raise WorkflowExecutionError(
-                            f"Step '{step.name}' (only_if {conditional.condition}) failed with exit code {result.returncode}"
+                            f"Step '{step.name}' (only_if {conditional.condition}) falhou com código de saída {result.returncode}"
                         )
             else:
                 if dry_run:
-                    print(f"[dry-run] {step.name} [only_if {conditional.condition}]: skipped (condition false)")
+                    print(f"[simulacao] {step.name} [only_if {conditional.condition}]: ignorado (condição falsa)")
 
         executed.append(step.name)
     return executed

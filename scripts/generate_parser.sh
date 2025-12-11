@@ -21,11 +21,11 @@ elif [[ -n "${ANTLR_JAR:-}" ]]; then
 elif [[ -n "$ANTLR_LOCAL_JAR" ]]; then
     GENERATOR=(java -jar "$ANTLR_LOCAL_JAR")
 else
-    echo "Could not find 'antlr4' on PATH, ANTLR_JAR env var, or antlr-*.jar in scripts/. Please install ANTLR 4." >&2
+    echo "Não encontrei 'antlr4' no PATH, variável ANTLR_JAR ou antlr-*.jar em scripts/. Instale o ANTLR 4." >&2
     exit 1
 fi
 
 mkdir -p "$OUT_DIR"
 "${GENERATOR[@]}" -Dlanguage=Python3 -visitor -o "$OUT_DIR" "$GRAMMAR_FILE"
 
-echo "Generated parser into $OUT_DIR"
+echo "Parser gerado em $OUT_DIR"
