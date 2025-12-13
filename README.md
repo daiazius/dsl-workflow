@@ -113,9 +113,11 @@ step test {
   }
 }
 ```
-- A condição é um identificador; é avaliada contra variáveis globais ou variáveis de ambiente. Valores vazios/`0`/`false`/`no`/`off` são considerados falsos.
-- Se a condição não existir em nenhum lugar, um erro de validação é emitido.
-- Em `--dry-run`, comandos condicionais mostram se foram pulados ou executados.
+- Avaliação: a condição é um identificador; se existir como variável global, usa esse valor; caso contrário procura em variáveis de ambiente; se não achar, gera erro de validação.
+- Verdadeiro/falso: só aceita strings booleanas (case-insensitive). Verdadeiro se em `{"1","true","yes","on"}`; falso se em `{"", "0","false","no","off"}`. Qualquer outro valor gera erro de validação.
+- Escopo: a condição não enxerga variáveis locais de step, apenas globais ou de ambiente.
+- Execução: os `run` do `only_if` são executados após os `run` diretos do step.
+- Em `--dry-run`, comandos condicionais informam se foram executados ou pulados.
 
 API Python
 ----------
@@ -134,8 +136,26 @@ Gramática (resumo)
 - Arquivo contém zero ou mais `var nome = "valor"` seguidos de um ou mais `workflow <nome> { ... }`.
 - Cada workflow contém steps: `step <nome> { ... }`.
 - Cada step aceita: vários `run "<cmd>"`; opcional `depends a, b`; blocos condicionais `only_if cond { run "<cmd>" ... }`.
-- Condição é um identificador; é verdadeiro se uma variável global ou variável de ambiente corresponder a um valor não vazio/`0`/`false`/`no`/`off`.
+- Condição é um identificador; precisa estar em variável global ou de ambiente com valor booleano válido (`true/false/yes/no/on/off/1/0` ou vazio para falso); caso contrário, erro.
 - Comentários `//` e `/* ... */` são ignorados.
+
+Equipe
+------
+
+- João Victor Alves Silva
+- Pedro Victor Silvestre de Melo Silva
+
+Execução no Codespaces
+----------------------
+
+- Abra o Codespaces no repositório.
+- No terminal, execute:
+```
+pip install -r requirements.txt
+scripts/generate_parser.sh
+python -m workflow.cli examples/basic.workflow --step deploy --dry-run
+```
+- O JAR do ANTLR está incluído em `scripts/`, então não é necessário baixar nada além do `pip install`.
 
 Notas de implementação
 ----------------------
