@@ -10,6 +10,8 @@ from workflow.model import ConditionalRun, Step, Workflow
 
 
 _VAR_PATTERN = re.compile(r"\$([a-zA-Z_][\w-]*)")
+_TRUTHY_VALUES = {"1", "true", "yes", "on"}
+_FALSY_VALUES = {"", "0", "false", "no", "off"}
 
 
 def _substitute_vars(command: str, variables: dict[str, str], workflow_name: str, step_name: str) -> str:
@@ -24,15 +26,23 @@ def _substitute_vars(command: str, variables: dict[str, str], workflow_name: str
     return _VAR_PATTERN.sub(replace, command)
 
 
-def _is_truthy(value: str) -> bool:
-    return value.strip().lower() not in {"", "0", "false", "no", "off"}
+def _coerce_bool(raw: str, condition: str, origin: str) -> bool:
+    normalized = raw.strip().lower()
+    if normalized in _TRUTHY_VALUES:
+        return True
+    if normalized in _FALSY_VALUES:
+        return False
+    raise WorkflowValidationError(
+        f"Condição '{condition}' deve ser booleana ({', '.join(sorted(_TRUTHY_VALUES))} = true; "
+        f"{', '.join(sorted(_FALSY_VALUES))} = false). Valor recebido de {origin}: '{raw}'"
+    )
 
 
 def _evaluate_condition(condition: str, variables: dict[str, str]) -> bool:
     if condition in variables:
-        return _is_truthy(variables[condition])
+        return _coerce_bool(variables[condition], condition, "variável global")
     if condition in os.environ:
-        return _is_truthy(os.environ[condition])
+        return _coerce_bool(os.environ[condition], condition, "variável de ambiente")
     raise WorkflowValidationError(f"Condição '{condition}' não está definida como variável ou variável de ambiente")
 
 
